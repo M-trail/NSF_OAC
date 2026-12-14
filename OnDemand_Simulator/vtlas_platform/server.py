@@ -109,7 +109,10 @@ def job_payload(job: Dict[str, Any]) -> Dict[str, Any]:
         out["eta_s"] = round(avg * (1 - out["progress"]))
         out["elapsed_s"] = round(time.time() - (job["started_at"] or time.time()))
     elif job["state"] == "failed":
-        out["error"] = job["error"] or "simulation failed"
+        # The detailed error stays in the database and data/logs/job<id>.log;
+        # visitors get a message without server paths or tracebacks.
+        out["error"] = ("The simulation could not be completed on the server. "
+                        "Please try again, or try different settings.")
     return out
 
 
@@ -123,9 +126,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def client_id(self) -> str:
         if TRUST_PROXY:
+            # Cloudflare sets CF-Connecting-IP itself, so a visitor cannot forge it.
+            cf = self.headers.get("CF-Connecting-IP", "").strip()
+            if cf:
+                return cf
+            # Otherwise use the address our own proxy appended (the last entry);
+            # earlier entries come from the visitor and can be forged.
             fwd = self.headers.get("X-Forwarded-For", "")
             if fwd:
-                return fwd.split(",")[0].strip()
+                return fwd.split(",")[-1].strip()
         return self.client_address[0]
 
     def send_json(self, obj: Any, status: int = 200) -> None:
@@ -256,7 +265,8 @@ def main() -> int:
     ap.add_argument("--host", default=config.HOST)
     ap.add_argument("--port", type=int, default=config.PORT)
     ap.add_argument("--trust-proxy", action="store_true",
-                    help="use X-Forwarded-For as the client id (only behind your own proxy)")
+                    help="identify visitors by CF-Connecting-IP / X-Forwarded-For "
+                         "(only behind your own proxy or a Cloudflare tunnel)")
     args = ap.parse_args()
     TRUST_PROXY = args.trust_proxy
     logging.basicConfig(level=logging.INFO,

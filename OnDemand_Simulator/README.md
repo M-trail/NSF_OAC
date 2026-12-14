@@ -147,10 +147,33 @@ MAP=/Game/Carla/Maps/Town04 OnDemand_Simulator/tools/carla_server_supervisor.sh 
 VTLAS_CARLA_PORT=2100 VTLAS_TM_PORT=8110 python worker.py
 ```
 
+## Running it as a service
+
+[`tools/vtlas_service.sh`](tools/vtlas_service.sh) starts CARLA, the worker
+and the web server as background processes that keep running after you log
+out. It writes logs and PID files to `vtlas_platform/data/run/`:
+
+```bash
+cp OnDemand_Simulator/tools/vtlas_service.env.example OnDemand_Simulator/tools/vtlas_service.env   # then edit
+OnDemand_Simulator/tools/vtlas_service.sh start            # add --tunnel for a public address
+OnDemand_Simulator/tools/vtlas_service.sh status
+OnDemand_Simulator/tools/vtlas_service.sh stop
+```
+
 ## Putting it on a public website
 
-`server.py` works behind a reverse proxy. With nginx, serve the videos
-directly and pass everything else through:
+**Quick public link (Cloudflare quick tunnel).** For a machine without a
+public IP, `vtlas_service.sh start --tunnel` also runs
+[`cloudflared`](https://github.com/cloudflare/cloudflared/releases) and prints
+a public `https://<random>.trycloudflare.com` address. No Cloudflare account is
+needed. The address changes every time the tunnel restarts, and Cloudflare
+offers quick tunnels for testing without an uptime guarantee. Use it for demos,
+and use a named tunnel or a reverse proxy for a permanent address. The server
+runs with `--trust-proxy`, so per-visitor limits use Cloudflare's
+`CF-Connecting-IP` header.
+
+**Reverse proxy.** `server.py` works behind a reverse proxy. With nginx, serve
+the videos directly and pass everything else through:
 
 ```nginx
 location /vtlas-sim/videos/ { alias /path/to/OnDemand_Simulator/vtlas_platform/data/videos/; }
@@ -159,7 +182,7 @@ location /vtlas-sim/        { proxy_pass http://127.0.0.1:8765/;
 ```
 
 Start the server with `--trust-proxy` so per-visitor limits use the real
-client address, and embed the page with `<iframe src="/vtlas-sim/">`. All URLs
+client address (the last `X-Forwarded-For` entry), and embed the page with `<iframe src="/vtlas-sim/">`. All URLs
 in the page and the API are relative, so any sub-path works.
 
 ## API
@@ -188,6 +211,7 @@ in the page and the API are relative, so any sub-path works.
 | `vtlas_videos/weather_presets.py`, `camera_poses.py` | weather presets and Town04 camera viewpoints |
 | `vtlas_videos/vehicle_size_filter.py` | keeps buses and large trucks out of the background traffic pool |
 | `tools/carla_server_supervisor.sh` | keeps a headless CARLA server running |
+| `tools/vtlas_service.sh` | starts/stops CARLA, worker, web server and an optional Cloudflare quick tunnel in the background |
 
 ## Patch for CARLA's co-simulation folder
 
