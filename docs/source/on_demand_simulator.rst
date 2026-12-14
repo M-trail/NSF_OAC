@@ -1,14 +1,18 @@
 On-Demand Scenario Simulator
 ============================
 
-The on-demand scenario simulator is a web page for running CARLA + SUMO
-co-simulations without installing anything. A visitor picks a driving
-scenario, presses **Run simulation**, and gets a looping video of that
-scenario simulated in CARLA 0.9.15 with SUMO traffic on Town04.
+The on-demand scenario simulator is a web page served from a CARLA machine.
+A visitor picks a driving scenario, presses **Run simulation**, and gets a
+looping video of that scenario simulated in CARLA 0.9.15 with SUMO traffic on
+Town04. Visitors need only a browser; CARLA and SUMO run on the server.
 
-.. image:: https://raw.githubusercontent.com/M-trail/NSF_OAC/main/Picture/OnDemand_Simulator.png
+.. figure:: https://raw.githubusercontent.com/M-trail/NSF_OAC/main/Picture/OnDemand_Simulator_demo.gif
    :width: 100%
-   :alt: On-demand scenario simulator page
+   :alt: On-demand scenario simulator demo
+
+   Recorded from the running page. First, a scenario simulated earlier loads at
+   once. Then a new scenario is queued and simulated (time-lapse, one frame
+   every 10 s) and plays with its ego safety summary.
 
 The code is in the `OnDemand_Simulator
 <https://github.com/M-trail/NSF_OAC/tree/main/OnDemand_Simulator>`_ folder of

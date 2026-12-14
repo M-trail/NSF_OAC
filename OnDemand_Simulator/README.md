@@ -6,8 +6,9 @@ ego vehicle, tire-road friction, target speed and camera), presses
 CARLA 0.9.15 co-simulated with SUMO on Town04.
 
 <p align="center">
-  <img src="../Picture/OnDemand_Simulator.png" width="900" alt="On-demand scenario simulator page">
+  <img src="../Picture/OnDemand_Simulator_demo.gif" width="860" alt="On-demand scenario simulator demo">
 </p>
+<p align="center"><sub>Recorded from the running page. First, a scenario simulated earlier loads at once. Then a new scenario is queued and simulated (time-lapse, one frame every 10 s) and plays with its ego safety summary.</sub></p>
 
 - If that exact parameter combination was simulated before, its stored run
   plays immediately.

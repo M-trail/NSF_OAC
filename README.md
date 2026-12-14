@@ -162,8 +162,11 @@ The [OnDemand_Simulator](OnDemand_Simulator/) folder contains a web page for run
 Every result is labeled "Stored run" or "Simulated on demand" with its simulation date. Runs with a dedicated ego vehicle also report a safety summary: mean and maximum speed, distance, hard-braking events and collisions.
 
 <p align="center">
-  <img src="Picture/OnDemand_Simulator.png" width="900" alt="On-demand scenario simulator">
+  <img src="Picture/OnDemand_Simulator_demo.gif" width="860" alt="On-demand scenario simulator demo">
 </p>
+<p align="center"><sub>Recorded from the running page. First, a scenario simulated earlier loads at once. Then a new scenario is queued and simulated (time-lapse, one frame every 10 s) and plays with its ego safety summary.</sub></p>
+
+The page needs a CARLA server behind it, so it cannot run inside this README. To use it, run your own instance as described below.
 
 Setup, configuration and deployment are described in [OnDemand_Simulator/README.md](OnDemand_Simulator/README.md) and in the [documentation](https://nsf-oac.readthedocs.io/en/latest/on_demand_simulator.html).
 
