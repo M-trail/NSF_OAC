@@ -152,6 +152,21 @@ This CARLA-SUMO co-simulation is designed to run in CARLA's Town04 environment, 
 - **Weather Variability**: The simulation dynamically adjusts weather conditions, including rain, fog, and varying levels of sunlight, to test the robustness of autonomous vehicle systems under different environmental challenges.
 - **Friction Variation**: Road friction is dynamically altered during the simulation to simulate conditions such as icy or wet roads, which can significantly impact vehicle control and safety.
 
+## On-Demand Scenario Simulator
+
+The [OnDemand_Simulator](OnDemand_Simulator/) folder contains a web page for running the Town04 CARLA-SUMO co-simulation on demand. A user picks the weather, traffic density, ego vehicle, tire-road friction, target speed and camera, then presses **Run simulation**:
+
+- If the same scenario was simulated before, the stored video plays right away.
+- Otherwise the request is queued and a new co-simulation is rendered on the simulation server (about 6 minutes). The page shows the queue position, the current phase and an ETA, and the finished video is stored for later users.
+
+Every result is labeled "Stored run" or "Simulated on demand" with its simulation date. Runs with a dedicated ego vehicle also report a safety summary: mean and maximum speed, distance, hard-braking events and collisions.
+
+<p align="center">
+  <img src="Picture/OnDemand_Simulator.png" width="900" alt="On-demand scenario simulator">
+</p>
+
+Setup, configuration and deployment are described in [OnDemand_Simulator/README.md](OnDemand_Simulator/README.md) and in the [documentation](https://nsf-oac.readthedocs.io/en/latest/on_demand_simulator.html).
+
 ## Car-following Simulation Using Real-world Data
 The [snowy vehicle trajectory dataset](https://github.com/M-trail/NSF_OAC/blob/main/Data/Snowy_I-695_Sample01.csv), [comprehensive guidelines for calibrating car-following model](https://github.com/M-trail/NSF_OAC/blob/main/Data/Guidelines%20for%20Calibrating%20Car-Following%20Models.pdf) and the [sample code](https://github.com/M-trail/NSF_OAC/blob/main/Data/Sample.ipynb) are provided to users.
 ### Snowy Vehicle Trajectory Data
@@ -201,6 +216,8 @@ The calibration result is shown as follow:
 
 
 ## News 
+[2026/12] On-demand scenario simulator added ([OnDemand_Simulator](OnDemand_Simulator/))
+
 [2024/08/01] Version 1.0 released
 
 ## Contact

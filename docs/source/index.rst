@@ -12,6 +12,7 @@ This documentation provides an overview of CARLA, SUMO, and their co-simulation.
    carla
    sumo
    co_simulation
+   on_demand_simulator
    instructions
    guide
 

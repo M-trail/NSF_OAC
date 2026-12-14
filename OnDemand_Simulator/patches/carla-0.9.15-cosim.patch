@@ -1,0 +1,104 @@
+diff --git a/run_synchronization.py b/run_synchronization.py
+index b907cd7ba..24c69310a 100644
+--- a/run_synchronization.py
++++ b/run_synchronization.py
+@@ -66,7 +66,8 @@ class SimulationSynchronization(object):
+                  carla_simulation,
+                  tls_manager='none',
+                  sync_vehicle_color=False,
+-                 sync_vehicle_lights=False):
++                 sync_vehicle_lights=False,
++                 tm_port=8000):
+ 
+         self.sumo = sumo_simulation
+         self.carla = carla_simulation
+@@ -93,7 +94,7 @@ class SimulationSynchronization(object):
+         settings.fixed_delta_seconds = self.carla.step_length
+         self.carla.world.apply_settings(settings)
+ 
+-        traffic_manager = self.carla.client.get_trafficmanager()
++        traffic_manager = self.carla.client.get_trafficmanager(tm_port)
+         traffic_manager.set_synchronous_mode(True)
+ 
+     def tick(self):
+@@ -209,24 +210,30 @@ class SimulationSynchronization(object):
+ 
+     def close(self):
+         """
+-        Cleans synchronization.
++        Cleans synchronization. Always closes TraCI even if CARLA-side cleanup
++        fails, so the next ``traci.start`` does not see *Connection 'default' is
++        already active*.
+         """
+-        # Configuring carla simulation in async mode.
+-        settings = self.carla.world.get_settings()
+-        settings.synchronous_mode = False
+-        settings.fixed_delta_seconds = None
+-        self.carla.world.apply_settings(settings)
++        try:
++            settings = self.carla.world.get_settings()
++            settings.synchronous_mode = False
++            settings.fixed_delta_seconds = None
++            self.carla.world.apply_settings(settings)
+ 
+-        # Destroying synchronized actors.
+-        for carla_actor_id in self.sumo2carla_ids.values():
+-            self.carla.destroy_actor(carla_actor_id)
++            for carla_actor_id in list(self.sumo2carla_ids.values()):
++                self.carla.destroy_actor(carla_actor_id)
+ 
+-        for sumo_actor_id in self.carla2sumo_ids.values():
+-            self.sumo.destroy_actor(sumo_actor_id)
++            for sumo_actor_id in list(self.carla2sumo_ids.values()):
++                self.sumo.destroy_actor(sumo_actor_id)
+ 
+-        # Closing sumo and carla client.
+-        self.carla.close()
+-        self.sumo.close()
++            self.carla.close()
++        except Exception:
++            logging.exception('Error during synchronization cleanup (CARLA side)')
++        finally:
++            try:
++                self.sumo.close()
++            except Exception:
++                logging.exception('Error closing SUMO TraCI connection')
+ 
+ 
+ def synchronization_loop(args):
+@@ -238,7 +245,8 @@ def synchronization_loop(args):
+     carla_simulation = CarlaSimulation(args.carla_host, args.carla_port, args.step_length)
+ 
+     synchronization = SimulationSynchronization(sumo_simulation, carla_simulation, args.tls_manager,
+-                                                args.sync_vehicle_color, args.sync_vehicle_lights)
++                                                args.sync_vehicle_color, args.sync_vehicle_lights,
++                                                args.tm_port)
+     try:
+         while True:
+             start = time.time()
+@@ -271,6 +279,12 @@ if __name__ == '__main__':
+                            default=2000,
+                            type=int,
+                            help='TCP port to listen to (default: 2000)')
++    argparser.add_argument('--tm-port',
++                           metavar='P',
++                           default=8000,
++                           type=int,
++                           help='port of the CARLA Traffic Manager (default: 8000; '
++                           'use another free port when 8000 is taken)')
+     argparser.add_argument('--sumo-host',
+                            metavar='H',
+                            default=None,
+diff --git a/sumo_integration/sumo_simulation.py b/sumo_integration/sumo_simulation.py
+index 7756ff80a..22aeb7474 100644
+--- a/sumo_integration/sumo_simulation.py
++++ b/sumo_integration/sumo_simulation.py
+@@ -301,7 +301,7 @@ def _get_sumo_net(cfg_file):
+     net_file = os.path.join(os.path.dirname(cfg_file), tag.get('value'))
+     logging.debug('Reading net file: %s', net_file)
+ 
+-    sumo_net = traci.sumolib.net.readNet(net_file)
++    sumo_net = sumolib.net.readNet(net_file)
+     return sumo_net
+ 
+ class SumoSimulation(object):

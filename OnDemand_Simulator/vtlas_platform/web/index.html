@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VTLAS Scenario Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>VTLAS Scenario Simulator</h1>
+    <p class="sub">Configure a driving scenario and run it on the M-TRAIL CARLA&nbsp;0.9.15 + SUMO co-simulation server.</p>
+  </div>
+  <div id="status" class="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
+</header>
+
+<main class="layout">
+  <form id="form" class="panel" autocomplete="off">
+    <h2>Scenario</h2>
+
+    <label class="field">
+      <span class="label">Weather</span>
+      <select name="weather" id="f-weather"></select>
+    </label>
+
+    <div class="field">
+      <span class="label">Traffic density</span>
+      <div class="seg" id="f-traffic" role="radiogroup"></div>
+    </div>
+
+    <label class="field">
+      <span class="label">Ego vehicle</span>
+      <select name="vehicle" id="f-vehicle"></select>
+    </label>
+
+    <div class="field">
+      <div class="label-row"><span class="label">Tire-road friction</span><output id="o-friction"></output></div>
+      <input type="range" id="f-friction" name="friction">
+      <div class="chips" id="friction-presets"></div>
+    </div>
+
+    <div class="field" id="speed-field">
+      <div class="label-row"><span class="label">Ego target speed</span><output id="o-speed"></output></div>
+      <input type="range" id="f-speed" name="speed_pct">
+      <p class="hint" id="speed-hint"></p>
+    </div>
+
+    <label class="field">
+      <span class="label">Camera</span>
+      <select name="camera" id="f-camera"></select>
+    </label>
+
+    <button type="submit" id="run" class="run">Run simulation</button>
+    <p class="hint" id="run-hint"></p>
+  </form>
+
+  <section class="stage-col">
+    <div class="stage" id="stage">
+      <video id="video" muted loop playsinline controls hidden></video>
+      <div class="overlay" id="overlay">
+        <div class="ov-title" id="ov-title">Choose a scenario and press <b>Run simulation</b>.</div>
+        <div class="ov-sub" id="ov-sub"></div>
+        <div class="bar" id="bar" hidden><div class="fill" id="fill"></div></div>
+        <button type="button" class="retry" id="retry" hidden>Try again</button>
+      </div>
+      <div class="stale" id="stale" hidden>Parameters changed. Press <b>Run simulation</b> to update.</div>
+    </div>
+
+    <div class="panel details" id="details" hidden>
+      <div class="details-head">
+        <h2>Run details</h2>
+        <span class="badge" id="badge"></span>
+      </div>
+      <p class="provenance" id="provenance"></p>
+      <div class="cols">
+        <dl id="param-list"></dl>
+        <div id="metrics-box">
+          <h3>Ego safety summary</h3>
+          <dl id="metric-list"></dl>
+          <p class="hint" id="metrics-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <p class="footnote">
+      Simulated in CARLA&nbsp;0.9.15 (Town04) with SUMO&nbsp;1.23 traffic. Results are kept: a scenario that has
+      been simulated before loads immediately from its stored run, and a new combination is queued and
+      simulated on the server. Snow is a visual approximation, since CARLA&nbsp;0.9.15 has no snow particles. Friction acts
+      on CARLA-driven vehicles (the ego and background traffic). Vehicles routed by SUMO follow SUMO's kinematics.
+    </p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
