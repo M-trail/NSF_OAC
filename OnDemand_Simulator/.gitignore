@@ -1,0 +1,5 @@
+vtlas_platform/data/
+vtlas_videos/output/
+__pycache__/
+*.pyc
+tools/vtlas_service.env

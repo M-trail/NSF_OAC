@@ -152,6 +152,17 @@ This CARLA-SUMO co-simulation is designed to run in CARLA's Town04 environment, 
 - **Weather Variability**: The simulation dynamically adjusts weather conditions, including rain, fog, and varying levels of sunlight, to test the robustness of autonomous vehicle systems under different environmental challenges.
 - **Friction Variation**: Road friction is dynamically altered during the simulation to simulate conditions such as icy or wet roads, which can significantly impact vehicle control and safety.
 
+## On-Demand Scenario Simulator
+
+[OnDemand_Simulator](OnDemand_Simulator/) is a web page that runs the Town04 CARLA-SUMO co-simulation for a chosen weather, traffic density, ego vehicle, tire-road friction, target speed and camera. A scenario simulated before plays at once; a new one is simulated on the server in about 4–6 minutes and stored for later users.
+
+<p align="center">
+  <img src="Picture/OnDemand_Simulator_demo.gif" width="860" alt="On-demand scenario simulator demo">
+</p>
+<p align="center"><sub>Recorded from the running page; the new simulation is shown as a time-lapse.</sub></p>
+
+Setup and deployment: [OnDemand_Simulator/README.md](OnDemand_Simulator/README.md) and the [documentation](https://nsf-oac.readthedocs.io/en/latest/on_demand_simulator.html).
+
 ## Car-following Simulation Using Real-world Data
 The [snowy vehicle trajectory dataset](https://github.com/M-trail/NSF_OAC/blob/main/Data/Snowy_I-695_Sample01.csv), [comprehensive guidelines for calibrating car-following model](https://github.com/M-trail/NSF_OAC/blob/main/Data/Guidelines%20for%20Calibrating%20Car-Following%20Models.pdf) and the [sample code](https://github.com/M-trail/NSF_OAC/blob/main/Data/Sample.ipynb) are provided to users.
 ### Snowy Vehicle Trajectory Data
@@ -201,6 +212,8 @@ The calibration result is shown as follow:
 
 
 ## News 
+[2026/12] On-demand scenario simulator added ([OnDemand_Simulator](OnDemand_Simulator/))
+
 [2024/08/01] Version 1.0 released
 
 ## Contact

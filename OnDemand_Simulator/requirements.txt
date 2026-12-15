@@ -1,0 +1,8 @@
+# Rendering (worker + generate_videos.py). The web server itself needs only the standard library.
+carla==0.9.15
+numpy
+opencv-python
+PyYAML
+lxml              # used by CARLA's sumo_integration
+tqdm
+# SUMO's traci is loaded from $SUMO_HOME/tools; ffmpeg/ffprobe must be on PATH.

@@ -1,0 +1,76 @@
+# VTLAS — Town04 batch: many viewpoints × weather × traffic × 2 min clips.
+#
+# Output layout (see ``output_layout`` below):
+#   by_weather_traffic  →  <out>/by_weather_traffic/<weather>/<tier>/*.mp4
+#   by_weather          →  <out>/by_weather/<weather>/*.mp4
+#   flat                →  <out>/*.mp4
+#
+# Matrix size: 8 weathers × 3 traffic tiers × 3 camera packs = 72 scenarios.
+# Cameras per pack: 5 + 6 + 6 ⇒ ~408 mp4 files total (each 120 s wall recording).
+#
+# Run:
+#   source <venv with carla==0.9.15>/bin/activate
+#   export SUMO_HOME=/usr/share/sumo CARLA_SUMO_DIR=$CARLA_ROOT/Co-Simulation/Sumo
+#   cd OnDemand_Simulator/vtlas_videos
+#   python generate_videos.py --scenarios scenarios.yaml --out output --settle-seconds 45
+#
+# Override layout / warmup without editing YAML:
+#   python generate_videos.py --output-layout by_weather --warmup-s 120
+#
+# Subset (exact tag match):
+#   python generate_videos.py --only clear_noon__light__pack_a snow_like__heavy__pack_b
+
+defaults:
+  width: 1280
+  height: 720
+  fps: 20
+  step_length: 0.05
+  # 90 s warmup before each 120 s clip so traffic + SUMO departures fill the map.
+  warmup_s: 90.0
+  duration_s: 120.0
+  town: Town04
+  # Classify outputs by environment: weather + traffic tier (light/med/heavy).
+  output_layout: by_weather_traffic
+
+matrix:
+  town: Town04
+  weathers:
+    - clear_noon
+    - cloudy_noon
+    - light_rain
+    - heavy_rain
+    - dense_fog
+    - snow_like
+    - sunset_dust
+    - night_clear
+  tiers:
+    - {tier: light, traffic_scale: 1.4, extra_vehicles: 160}
+    - {tier: med, traffic_scale: 2.4, extra_vehicles: 260}
+    - {tier: heavy, traffic_scale: 3.2, extra_vehicles: 340}
+  camera_packs:
+    # Highway + interchange mix (dash / chase / BEVs / roadside).
+    pack_a:
+      - dashcam
+      - chase
+      - bev_highway
+      - bev_overpass
+      - roadside_oblique
+    # Higher dash + mirror + mountain / alt highway / east roadside.
+    pack_b:
+      - dashcam_high
+      - side_mirror_l
+      - chase_far
+      - bev_mountain
+      - bev_highway_alt
+      - roadside_east
+    # Tight chase + interchange + ultra aerial + west / north roadside + low dash.
+    pack_c:
+      - chase_tight
+      - bev_interchange
+      - aerial_town04
+      - roadside_west
+      - dashcam_low
+      - roadside_north
+
+# Legacy: if you remove the ``matrix`` block, you can use a flat ``scenarios:`` list
+# instead (see README). ``traffic_tier`` is inferred from tag suffix when omitted.
