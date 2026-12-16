@@ -13,6 +13,7 @@ This documentation provides an overview of CARLA, SUMO, and their co-simulation.
    sumo
    co_simulation
    on_demand_simulator
+   sumo_to_roadrunner
    instructions
    guide
 

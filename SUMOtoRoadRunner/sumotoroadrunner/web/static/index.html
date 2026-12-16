@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUMOtoRoadRunner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>SUMOtoRoadRunner</h1>
+  <span class="meta">SUMO network + OpenDRIVE (.xodr) from OpenStreetMap, built with RoadRunner</span>
+  <span class="meta"><span class="dot" id="envDot"></span> <span id="envText">checking environment…</span></span>
+  <span class="meta" id="modeText"></span>
+  <span class="spacer"></span>
+  <button type="button" class="quit" id="quit" title="Stop the SUMOtoRoadRunner server">Quit</button>
+</header>
+
+<!-- Only shown when what is running is older than what is on disk. See
+     server.freshness(): a page keeps its JavaScript until it is reloaded and
+     the server keeps its Python until it is restarted, and neither is visible.
+     -->
+<div id="stale" class="stale" hidden></div>
+
+<main>
+  <section>
+    <div id="log"></div>
+    <div class="card" id="choiceCard" hidden>
+      <h2 id="choiceTitle">Choose one</h2>
+      <div class="body choices" id="choices"></div>
+    </div>
+  </section>
+
+  <aside>
+    <!-- The build's files: the SUMO network and its OpenDRIVE copy first,
+         then everything else the build wrote. -->
+    <div class="card" id="filesCard">
+      <h2>Last build</h2>
+      <div class="body" id="files"><p class="hint">Nothing built yet.</p></div>
+    </div>
+    <!-- Simulation mode's result: the side-by-side page and the two RoadRunner
+         videos first, then the SUMO run's files. -->
+    <div class="card" id="runCard" hidden>
+      <h2>Last simulation</h2>
+      <div class="body" id="runFiles"><p class="hint">Nothing simulated yet.</p></div>
+    </div>
+  </aside>
+</main>
+
+<!-- The Last build overlay, filling the window. Opened by clicking the picture
+     in the card; closed by Escape, the button, or a click on the dark around
+     the picture. See openViewer(). -->
+<dialog class="viewer" id="viewer" aria-label="network overlay">
+  <div class="stage" id="viewerStage">
+    <img id="viewerImg" alt="network overlay" draggable="false">
+  </div>
+  <button type="button" class="close" id="viewerClose" title="Close (Esc)" aria-label="Close">&#x2715;</button>
+  <div class="bar">
+    <span class="name" id="viewerName"></span>
+    <span class="zoom">
+      <button type="button" id="viewerOut" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
+      <b id="viewerPct">100%</b>
+      <button type="button" id="viewerIn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button type="button" id="viewerFit" title="Whole picture (0)">Fit</button>
+    </span>
+    <span class="note" id="viewerNote"></span>
+  </div>
+</dialog>
+
+<form class="ask" id="ask" autocomplete="off">
+  <div id="selectionPanel">
+    <div class="group">
+      <span class="label">Area</span>
+      <div class="row">
+        <label class="field narrow"><span>Kind</span>
+          <select id="areaMode">
+            <option value="place">one place</option>
+            <option value="multi_place">two or more places</option>
+            <option value="point_radius">point and radius</option>
+            <option value="bbox">bounding box</option>
+          </select>
+        </label>
+
+        <label class="field" data-area="place"><span>Place</span>
+          <input id="place" placeholder="Example: College Park"></label>
+        <label class="field" data-area="place"><span>State / country (optional)</span>
+          <input id="regionHint" placeholder="Example: Maryland"></label>
+
+        <label class="field" data-area="multi_place" hidden><span>Places, comma separated</span>
+          <input id="places" placeholder="Example: Seoul, Incheon"></label>
+
+        <label class="field" data-area="point_radius" hidden><span>Centre</span>
+          <input id="center" placeholder="Example: IAD"></label>
+        <label class="field narrow" data-area="point_radius" hidden><span>Radius</span>
+          <input id="radius" placeholder="Example: 10 miles"></label>
+
+        <label class="field narrow" data-area="bbox" hidden><span>West</span>
+          <input id="bboxW" inputmode="decimal" placeholder="Example: -77.2"></label>
+        <label class="field narrow" data-area="bbox" hidden><span>South</span>
+          <input id="bboxS" inputmode="decimal" placeholder="Example: 38.8"></label>
+        <label class="field narrow" data-area="bbox" hidden><span>East</span>
+          <input id="bboxE" inputmode="decimal" placeholder="Example: -76.9"></label>
+        <label class="field narrow" data-area="bbox" hidden><span>North</span>
+          <input id="bboxN" inputmode="decimal" placeholder="Example: 39.0"></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="label">Roads &mdash; tick the OSM classes, or start from a preset</span>
+      <div class="presets" id="presets"></div>
+      <div class="checks" id="highways"></div>
+      <p class="hint" id="roadHint" style="margin:8px 0 0">Nothing ticked: SUMOtoRoadRunner asks which roads.</p>
+    </div>
+
+    <div class="group">
+      <span class="label">Conversion characteristics</span>
+      <div class="checks" id="convert"></div>
+      <p class="hint" style="margin:8px 0 0" id="convertHint">Ticked (the default): RoadRunner builds the scene and the .xodr, and the SUMO network is made from it. Unticked: netconvert converts the OSM with fixed settings, then fix_for_3d.</p>
+    </div>
+  </div>
+
+  <!-- Simulation. A network already built, traffic invented on a schedule, one
+       SUMO run of it, and RoadRunner filming that run - so the same traffic is
+       seen in 2D and in 3D. -->
+  <div id="simulationPanel" hidden>
+    <div class="group">
+      <span class="label">Network &mdash; a build in output/</span>
+      <div class="row">
+        <label class="field"><span>Network</span>
+          <select id="simNetwork"></select></label>
+      </div>
+      <p class="hint" id="simNetworkHint" style="margin:8px 0 0">Reading the output folder&hellip;</p>
+    </div>
+    <div class="group">
+      <span class="label">Traffic schedule &mdash; invented: random trips, not measured</span>
+      <div class="row">
+        <label class="field narrow"><span>Vehicles / hour</span>
+          <input id="simRate" inputmode="numeric"></label>
+        <label class="field narrow"><span>Minutes of traffic</span>
+          <input id="simMinutes" inputmode="decimal"></label>
+        <label class="field narrow"><span>Seed</span>
+          <input id="simSeed" inputmode="numeric"></label>
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">RoadRunner video &mdash; a window of the run</span>
+      <div class="row">
+        <label class="field narrow"><span>From minute</span>
+          <input id="simStart" inputmode="decimal"></label>
+        <label class="field narrow"><span>Seconds</span>
+          <input id="simSeconds" inputmode="numeric"></label>
+      </div>
+      <p class="hint" style="margin:8px 0 0">RoadRunner opens by itself; a RoadRunner already open is closed
+        first. It films the whole network and the busiest junction, about three minutes of work per minute of
+        video.</p>
+    </div>
+  </div>
+
+  <div class="askrow">
+    <!-- What you are doing: making a network, or running one. -->
+    <div class="modes" id="modeGroupTabs">
+      <button type="button" id="modeGeneration" class="on" title="Build a network">Generation</button>
+      <button type="button" id="modeSimulation"
+              title="Run a built network in SUMO and film it in RoadRunner">Simulation</button>
+    </div>
+    <div class="filler" id="filler">
+      <span class="hint summary" id="selectionSummary">Fill in the area, then Build.</span>
+      <button type="button" id="editSelection" hidden>Edit</button>
+    </div>
+    <div class="filler" id="simFiller" hidden>
+      <span class="hint summary" id="simSummary">Choose a network, then Run.</span>
+    </div>
+    <button class="primary" id="build" type="button">Build</button>
+    <button class="primary" id="simRun" type="button" hidden>Run</button>
+  </div>
+</form>
+
+<script src="app.js"></script>
+</body>
+</html>

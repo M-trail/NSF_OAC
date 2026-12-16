@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Made by the program at run time
+output/
+simulations/
+cache/
+temp/
+*.log

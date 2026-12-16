@@ -1,0 +1,8 @@
+requests
+shapely
+numpy
+pyproj
+pillow
+grpcio
+grpcio-tools
+protobuf
