@@ -1,0 +1,223 @@
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #6b7280;
+  --line: #e2e5ea; --accent: #2f6feb; --ok: #1a7f4b; --warn: #b45309; --err: #b42318;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  /* One height for the bottom row in both modes. The row used to be as tall as
+     whatever was in it, so Send stretched to the message box and Build did not. */
+  --control-h: 45px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --ink: #e7e9ee; --muted: #98a0ad;
+    --line: #2b3038; --accent: #6c9bff; --ok: #4ec98a; --warn: #e0a23c; --err: #ff8b80;
+  }
+}
+* { box-sizing: border-box; }
+
+/* The UA rule for [hidden] is display:none at the lowest specificity, so any
+   class that sets display wins over it. Every field below is a flex box, and
+   hiding one by attribute alone left the whole Area form on screen. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+}
+header {
+  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+  position: sticky; top: 0; z-index: 5;
+}
+header h1 { font-size: 16px; margin: 0; letter-spacing: .02em; }
+header .meta { color: var(--muted); font-size: 13px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--err); }
+header .spacer { flex: 1; }
+button.quit { padding: 5px 12px; font-size: 13px; color: var(--muted); }
+button.quit:hover:not(:disabled) { border-color: var(--err); color: var(--err); }
+
+.stopped { padding: 60px 20px; text-align: center; color: var(--muted); }
+.stopped h2 { color: var(--ink); font-size: 18px; margin: 0 0 8px; }
+
+/* One column on a narrow window. The layout rules further down give the
+   transcript its sidebar for the Last build card when there is room. */
+main { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; padding: 18px 20px 0; align-items: start; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.card + .card { margin-top: 16px; }
+.card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+           margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.card .body { padding: 14px 16px; }
+
+#log > * + * { margin-top: 12px; }
+/* The question card is a sibling of the log, not one of its children, so the
+   rule above never reached it and it sat flush against the last block. It is
+   asking something rather than reporting something, so it gets a little more
+   air than the blocks give each other. */
+#choiceCard { margin-top: 18px; }
+.said { font-weight: 600; }
+.said::before { content: ">>> "; color: var(--accent); font-family: var(--mono); font-weight: 400; }
+.block { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+         border-radius: 8px; padding: 10px 14px; }
+.block h3 { margin: 0 0 6px; font-size: 14px; }
+.block pre { margin: 0; font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap;
+             word-break: break-word; color: var(--ink); }
+.block.debug { border-left-color: var(--muted); }
+.block.error { border-left-color: var(--err); color: var(--err); }
+.notice { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: pre-wrap; }
+
+.steps { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 12.5px; }
+.steps li { color: var(--muted); }
+.steps li .marker { display: inline-block; width: 6ch; }
+.steps li.done .marker { color: var(--ok); }
+.steps li.running { color: var(--ink); }
+.steps li.running .marker { color: var(--warn); }
+.steps li .note { color: var(--muted); }
+
+/* Reference sections arrive folded: on a distributed page the result matters
+   and the option dump does not, but nothing is thrown away. */
+details.block > summary { cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; }
+details.block > summary::-webkit-details-marker { display: none; }
+details.block > summary::before { content: "+ "; color: var(--muted); font-family: var(--mono); }
+details.block[open] > summary::before { content: "- "; }
+details.block > pre { margin-top: 8px; }
+
+/* One option per row. Wrapped inline, two place names that differ only in
+   their county sat side by side and read as one line of text. Stacked, the
+   names line up under each other and the difference is where the eye already
+   is. Left-aligned for the same reason: the names share a prefix. */
+.choices { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.choices button { text-align: left; }
+button {
+  font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.7); }
+input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover:not(:disabled) { color: #fff; opacity: .9; }
+
+/* ---- sidebar ---- */
+ul.files { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+ul.files li { padding: 9px 0; border-top: 1px solid var(--line); word-break: break-all; }
+ul.files li:first-child { border-top: 0; }
+ul.files a { color: var(--accent); text-decoration: none; }
+ul.files a:hover { text-decoration: underline; }
+ul.files .size { color: var(--muted); font-size: 13px; }
+img.overlay { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; background: #fff; cursor: zoom-in; }
+.hint { color: var(--muted); font-size: 13px; }
+
+/* ---- the overlay, full window ----
+   A <dialog>, because it is drawn in the top layer. A fixed element inside
+   <aside> would be spent inside aside's stacking context - aside is sticky -
+   and lose to the header, the way the expanded twin card once did. */
+/* 100%, not 100vw: vw counts the page's scrollbar, and the close button sat
+   on top of it. */
+dialog.viewer { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+                margin: 0; padding: 0; border: 0; background: transparent;
+                color: #e7e9ee; overflow: hidden; overscroll-behavior: contain; }
+dialog.viewer[open] { display: flex; flex-direction: column; }
+dialog.viewer::backdrop { background: rgba(8, 10, 14, .86); }
+.viewer .stage { position: relative; flex: 1; min-height: 0; overflow: hidden;
+                 touch-action: none; }
+.viewer .stage.grab { cursor: grab; }
+.viewer .stage.grabbing { cursor: grabbing; }
+/* Sized and placed from the script, in CSS pixels, rather than scaled with a
+   transform: a scaled image is drawn from a bitmap the size it was before,
+   and goes soft exactly when it is being looked at closely. */
+.viewer .stage img { position: absolute; left: 0; top: 0; max-width: none;
+                     background: #fff; user-select: none; -webkit-user-drag: none;
+                     box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+.viewer .close { position: absolute; top: 12px; right: 14px; z-index: 1;
+                 width: 36px; height: 36px; padding: 0; border-radius: 50%;
+                 font-size: 17px; line-height: 1; color: #e7e9ee;
+                 background: rgba(28, 31, 37, .85); border-color: rgba(255, 255, 255, .15); }
+.viewer .close:hover:not(:disabled) { color: #fff; border-color: #fff; }
+.viewer .bar { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+               padding: 8px 16px 12px; font-size: 13px; }
+.viewer .bar .name { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+                     white-space: nowrap; font-family: var(--mono); font-size: 12px;
+                     color: #b8bfca; }
+.viewer .bar .zoom { display: inline-flex; align-items: center; gap: 6px; }
+.viewer .bar button { padding: 3px 11px; font-size: 13px; color: #e7e9ee;
+                      background: rgba(28, 31, 37, .85); border-color: rgba(255, 255, 255, .15); }
+.viewer .bar button:hover:not(:disabled) { color: #fff; border-color: #fff; }
+.viewer .bar b { display: inline-block; min-width: 5ch; text-align: center;
+                 font: 600 12.5px var(--mono); }
+.viewer .bar .note { flex: 1 1 200px; text-align: right; color: #98a0ad; font-size: 12px; }
+
+.stale { margin: 0 20px 12px; padding: 10px 14px; border-radius: 8px;
+         border: 1px solid var(--warn); color: var(--warn);
+         background: color-mix(in srgb, var(--warn) 10%, transparent);
+         font-size: 13.5px; }
+.stale b { font-weight: 600; }
+.stale code { font-family: var(--mono); font-size: 12.5px; }
+
+/* The build stays in view while the reader scrolls back through the run. */
+aside { position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow-y: auto; }
+
+/* The transcript on the left, the last build beside it. 1.5 : 1 rather than a
+   fixed 400px: at 400px the overlay was too small to tell whether the build was
+   right, and the picture is what the card is for. */
+main { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); }
+@media (max-width: 1100px) { main { grid-template-columns: minmax(0,1fr); } }
+aside {
+  top: calc(var(--head-h, 61px) + 18px);
+  max-height: calc(100vh - var(--head-h, 61px) - var(--bar-h, 96px) - 36px);
+}
+
+/* The two files a build is for: the SUMO network and its OpenDRIVE copy. */
+ul.files.main { margin: 0 0 12px; padding: 2px 12px; border: 1px solid var(--line);
+                border-left: 3px solid var(--accent); border-radius: 8px; background: var(--bg); }
+ul.files.main .what { display: block; font-size: 11.5px; text-transform: uppercase;
+                      letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+ul.files.main a { font-weight: 600; }
+.hint.warn { color: var(--warn); margin: 0 0 12px; }
+
+/* ---- the ask bar, always on the floor of the window ---- */
+form.ask {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+  padding: 12px 20px; background: var(--panel); border-top: 1px solid var(--line);
+  max-height: 72vh; overflow-y: auto;
+}
+/* The mode row is the last thing in the bar, so it does not move when the
+   Selection panel opens: the panel grows upward from it. */
+/* Wraps, because a narrow window cannot hold the mode buttons, a summary with
+   an Edit beside it, and Build on one line. */
+.askrow { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap;
+          min-height: var(--control-h); }
+.modes { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.modes button {
+  border: 0; border-radius: 0; padding: 0 16px; background: transparent; color: var(--muted);
+  font-size: 13.5px; white-space: nowrap;
+}
+.modes button + button { border-left: 1px solid var(--line); }
+.modes button.on { background: var(--accent); color: #fff; }
+.askrow .filler { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0;
+                  min-height: var(--control-h); }
+.askrow .filler .summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+                           white-space: nowrap; font-family: var(--mono); font-size: 12.5px; }
+/* One slot on the right, whichever button is in it, at one width. */
+#build, #simRun { flex: none; min-width: 104px; text-align: center; }
+/* ---- selection panel ---- */
+#selectionPanel { padding-bottom: 12px; }
+.group { border-top: 1px solid var(--line); padding: 12px 0 0; margin-top: 12px; }
+.group:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.group > .label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
+                  color: var(--muted); display: block; margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 220px; }
+.field.narrow { flex: 0 0 190px; }
+.field > span { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.field input, .field select {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0;
+}
+.field input::placeholder { color: var(--muted); opacity: .75; font-style: italic; }
+.field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.checks label { font-size: 13px; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.checks label span { font-family: var(--mono); font-size: 12.5px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.presets button { padding: 4px 10px; font-size: 12.5px; font-family: var(--mono); }

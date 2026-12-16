@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUMO and RoadRunner</title>
+<!-- Written by SUMOtoRoadRunner's simulation mode (sumotoroadrunner/simulation/page.py) into a run folder, beside whole.mp4,
+     close.mp4 and view_data.js. The video is the clock: at its second t the left side draws SUMO's second
+     start + t, which is how RoadRunner was given the cars. -->
+<style>
+  :root { --bg: #f4f5f7; --panel: #ffffff; --ink: #1d232b; --muted: #5d6673; --line: #d9dde3; --accent: #2457c5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--panel);
+           border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 600; }
+  button, select { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px;
+                   background: #fff; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); min-width: 78px; }
+  #slider { flex: 1; min-width: 240px; }
+  #time { font-variant-numeric: tabular-nums; min-width: 190px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; height: calc(100vh - 62px); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex;
+            flex-direction: column; min-height: 0; overflow: hidden; }
+  section h2 { font-size: 14px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  section h2 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  #map { flex: 1; width: 100%; min-height: 0; cursor: grab; display: block; }
+  #vbox { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #0b0d10; cursor: grab; }
+  #vid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; transform-origin: 0 0; }
+  #note { font-size: 12px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); line-height: 1.5; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } #map { height: 55vh; } #vbox { height: 45vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">SUMO and RoadRunner</h1>
+  <button id="play" class="primary">Play</button>
+  <select id="speed" title="Playback speed">
+    <option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option>
+    <option value="4">4x</option>
+  </select>
+  <input id="slider" type="range" min="0" max="1" step="0.02" value="0">
+  <span id="time">SUMO 0.0 s</span>
+  <select id="cam" title="RoadRunner camera"></select>
+</header>
+<main>
+  <section>
+    <h2>SUMO <small>the recorded run: vehicles and lights &middot; wheel to zoom, drag to move</small></h2>
+    <canvas id="map"></canvas>
+  </section>
+  <section>
+    <h2>RoadRunner <small>the same run in 3D &middot; wheel to zoom, drag to move, double-click to reset</small></h2>
+    <div id="vbox"><video id="vid" muted playsinline preload="auto"></video></div>
+    <div id="note"></div>
+  </section>
+</main>
+<script src="view_data.js"></script>
+<script>
+const D = window.TWIN;
+const $ = (id) => document.getElementById(id);
+const map = $("map"), ctx = map.getContext("2d"), vid = $("vid"), vbox = $("vbox");
+let cam = null, base = null, dragging = null, userMoved = false, current = 0;
+let vz = { s: 1, x: 0, y: 0 }, vdrag = null;
+
+function resize() {
+  const r = map.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, Math.round(r.width * dpr)), h = Math.max(10, Math.round(r.height * dpr));
+  if (w === map.width && h === map.height && cam) return;
+  map.width = w; map.height = h;
+  if (!userMoved) cam = null;
+  base = null; draw();
+}
+function fit() {
+  const [x0, y0, x1, y1] = D.bounds;
+  const s = Math.min(map.width / (x1 - x0), map.height / (y1 - y0)) * 0.95;
+  cam = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s };
+}
+const sx = (x) => (x - cam.cx) * cam.s + map.width / 2;
+const sy = (y) => map.height / 2 - (y - cam.cy) * cam.s;
+function drawBase() {
+  base = document.createElement("canvas"); base.width = map.width; base.height = map.height;
+  const g = base.getContext("2d");
+  g.fillStyle = "#eef0f3"; g.fillRect(0, 0, base.width, base.height);
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (const pass of [true, false]) {
+    for (const ln of D.lanes) {
+      if (ln.i !== pass) continue;
+      g.strokeStyle = ln.i ? "#c7ccd4" : "#9aa3af";
+      g.lineWidth = Math.max(1, ln.w * cam.s * 0.9);
+      g.beginPath();
+      for (let k = 0; k < ln.p.length; k += 2) {
+        const X = sx(ln.p[k]), Y = sy(ln.p[k + 1]);
+        k ? g.lineTo(X, Y) : g.moveTo(X, Y);
+      }
+      g.stroke();
+    }
+  }
+}
+function lightsAt(f) {
+  let s = D.lights[0][1];
+  for (const [k, st] of D.lights) { if (k <= f) s = st; else break; }
+  return s;
+}
+function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+function carsAt(f) {
+  const n = D.frames.length - 1;
+  const i = Math.max(0, Math.min(n, Math.floor(f))), j = Math.min(n, i + 1), u = Math.min(1, Math.max(0, f - i));
+  const next = new Map(D.frames[j].map((c) => [c[0], c]));
+  return D.frames[i].map((a) => {
+    const b = next.get(a[0]);
+    if (!b) return a;
+    return [a[0], a[1] + u * (b[1] - a[1]), a[2] + u * (b[2] - a[2]), a[3] + u * wrap(b[3] - a[3]), a[4] + u * (b[4] - a[4])];
+  });
+}
+function draw() {
+  if (!cam) fit();
+  if (!base) drawBase();
+  ctx.drawImage(base, 0, 0);
+  const f = (vid.currentTime || 0) / D.step;
+  const colours = { G: "#16a34a", Y: "#eab308", R: "#dc2626", O: "#9ca3af" };
+  const lights = lightsAt(Math.floor(f + 1e-6));
+  ctx.lineWidth = Math.max(2, 1.2 * cam.s);
+  D.bars.forEach((b, k) => {
+    ctx.strokeStyle = colours[lights[k]] || "#9ca3af";
+    ctx.beginPath(); ctx.moveTo(sx(b[0]), sy(b[1])); ctx.lineTo(sx(b[2]), sy(b[3])); ctx.stroke();
+  });
+  const focus = D.videos[current] && D.videos[current].focus;
+  if (focus && focus[0] !== null) {                /* where the close-up camera looks */
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx(focus[0]), sy(focus[1]), Math.max(12, 160 * cam.s), 0, 2 * Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+  const L = Math.max(4, 5 * cam.s), W = Math.max(2, 1.9 * cam.s);
+  for (const [, x, y, yaw, sp] of carsAt(f)) {
+    ctx.save(); ctx.translate(sx(x), sy(y)); ctx.rotate(-yaw);
+    ctx.fillStyle = sp < 1 ? "#b91c1c" : sp < 8 ? "#d97706" : "#1d4ed8";
+    ctx.fillRect(-L / 2, -W / 2, L, W);
+    ctx.restore();
+  }
+}
+function tick() {
+  const t = vid.currentTime || 0;
+  if (!$("slider").matches(":active")) $("slider").value = t;
+  $("time").textContent = `SUMO ${(D.start + t).toFixed(1)} s · video ${t.toFixed(1)} s`;
+  $("play").textContent = vid.paused ? "Play" : "Pause";
+  draw();
+  requestAnimationFrame(tick);
+}
+$("play").onclick = () => { if (vid.paused) { if (vid.ended) vid.currentTime = 0; vid.play(); } else vid.pause(); };
+$("speed").onchange = (e) => { vid.playbackRate = +e.target.value; };
+$("slider").oninput = (e) => { vid.currentTime = +e.target.value; };
+D.videos.forEach((v, k) => {
+  const o = document.createElement("option");
+  o.value = k; o.textContent = "RoadRunner camera: " + v.label;
+  $("cam").appendChild(o);
+});
+$("cam").style.display = D.videos.length > 1 ? "" : "none";
+function useVideo(k) {
+  current = k;
+  const t = vid.currentTime || 0, playing = !vid.paused;
+  vid.src = D.videos[k].file;
+  vid.addEventListener("loadedmetadata", () => {
+    vid.currentTime = t; vid.playbackRate = +$("speed").value;
+    $("slider").max = Math.min(D.dur, vid.duration || D.dur);
+    if (playing) vid.play();
+  }, { once: true });
+}
+$("cam").onchange = (e) => useVideo(+e.target.value);
+if (D.title) { $("title").textContent = D.title; document.title = D.title; }
+$("note").textContent =
+  `SUMO ${D.start}-${D.start + D.dur} s of the recorded run, given to RoadRunner car by car at every ` +
+  `${D.rr_step ? D.rr_step + " s " : ""}step and ` +
+  `filmed by RoadRunner. Video second t = SUMO second ${D.start} + t. Choosing the busiest junction marks it on ` +
+  `the left with a dashed purple circle. RoadRunner's traffic lights do not follow SUMO's; SUMO's are on the left.`;
+map.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = map.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const mx = (e.clientX - r.left) * dpr, my = (e.clientY - r.top) * dpr;
+  const wx = cam.cx + (mx - map.width / 2) / cam.s, wy = cam.cy - (my - map.height / 2) / cam.s;
+  const f = e.deltaY < 0 ? 1.25 : 0.8;
+  userMoved = true;
+  cam.s *= f; cam.cx = wx - (mx - map.width / 2) / cam.s; cam.cy = wy + (my - map.height / 2) / cam.s;
+  base = null;
+}, { passive: false });
+map.addEventListener("mousedown", (e) => { dragging = { x: e.clientX, y: e.clientY, cx: cam.cx, cy: cam.cy }; });
+function vset() { vid.style.transform = `translate(${vz.x}px, ${vz.y}px) scale(${vz.s})`; }
+vbox.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = vbox.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const f = e.deltaY < 0 ? 1.25 : 0.8, s = Math.min(16, Math.max(1, vz.s * f)), k = s / vz.s;
+  vz = { s, x: mx - (mx - vz.x) * k, y: my - (my - vz.y) * k };
+  if (s === 1) vz = { s: 1, x: 0, y: 0 };
+  vset();
+}, { passive: false });
+vbox.addEventListener("mousedown", (e) => { vdrag = { x: e.clientX, y: e.clientY, ox: vz.x, oy: vz.y }; });
+vbox.addEventListener("dblclick", () => { vz = { s: 1, x: 0, y: 0 }; vset(); });
+window.addEventListener("mouseup", () => { dragging = null; vdrag = null; });
+window.addEventListener("mousemove", (e) => {
+  if (dragging) {
+    userMoved = true;
+    const dpr = window.devicePixelRatio || 1;
+    cam.cx = dragging.cx - (e.clientX - dragging.x) * dpr / cam.s;
+    cam.cy = dragging.cy + (e.clientY - dragging.y) * dpr / cam.s;
+    base = null;
+  }
+  if (vdrag) { vz.x = vdrag.ox + e.clientX - vdrag.x; vz.y = vdrag.oy + e.clientY - vdrag.y; vset(); }
+});
+window.addEventListener("resize", resize);
+new ResizeObserver(() => resize()).observe(map);
+$("slider").max = D.dur;
+useVideo(0);
+resize();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
