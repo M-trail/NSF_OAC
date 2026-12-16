@@ -1,0 +1,3 @@
+# Keep the Windows launcher byte for byte, with CRLF line endings: cmd.exe
+# can misread labels in a batch file saved with LF endings.
+*.bat -text
