@@ -161,7 +161,7 @@ This CARLA-SUMO co-simulation is designed to run in CARLA's Town04 environment, 
 </p>
 <p align="center"><sub>Recorded from the running page; the new simulation is shown as a time-lapse.</sub></p>
 
-Setup and deployment: [OnDemand_Simulator/README.md](OnDemand_Simulator/README.md) and the [documentation](https://nsf-oac.readthedocs.io/en/latest/on_demand_simulator.html).
+Setup and deployment: [OnDemand_Simulator/README.md](OnDemand_Simulator/README.md).
 
 ## SUMO-RoadRunner Network Conversion (SUMOtoRoadRunner)
 
